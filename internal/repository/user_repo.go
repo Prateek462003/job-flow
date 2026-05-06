@@ -66,4 +66,7 @@ func (r *UserRepository) GetAllUsers(page, pageSize int, role string) ([]models.
 }
 
 
-
+func (r *UserRepository) UpdateResume(userID uint, resumePath string) error {
+    return database.DB.Model(&models.User{}).Where("id = ?", userID).
+        Update("resume_path", resumePath).Error
+}

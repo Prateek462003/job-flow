@@ -6,7 +6,7 @@ import (
 	"github.com/Prateek462003/job-flow/internal/config"
 	"github.com/Prateek462003/job-flow/internal/database"
 	"github.com/Prateek462003/job-flow/internal/handlers"
-	"github.com/Prateek462003/job-flow/internal/models"
+	"github.com/Prateek462003/job-flow/internal/middlewares"
 	"github.com/gin-gonic/gin"
 )
 
@@ -22,11 +22,12 @@ func main() {
 	}
 
 	// auto migrate 
-	if err := database.DB.AutoMigrate(&models.User{}); err != nil {
-        log.Fatal("Failed to migrate database:", err)
-    }
+	// if err := database.DB.AutoMigrate(&models.User{}); err != nil {
+    //     log.Fatal("Failed to migrate database:", err)
+    // }
 
 	authHandler := handlers.NewAuthHandler()
+	userHandler := handlers.NewUserHandler()
 
 	router := gin.Default()
 
@@ -36,6 +37,19 @@ func main() {
 		{
 			auth.POST("/register", authHandler.Register)
 			auth.POST("/login", authHandler.Login)
+		}
+		protected := api.Group("/")
+		protected.Use(middlewares.AuthMiddleware())
+		{
+			protected.GET("/profile", userHandler.GetProfile)
+			protected.PUT("/profile", userHandler.UpdateProfile)
+			protected.POST("/upload-resume", userHandler.UploadResume)
+			
+			admin := protected.Group("/admin")
+			admin.Use(middlewares.RoleMiddleware("admin"))
+			{
+				admin.GET("/uses", userHandler.GetAllUsers)
+			}
 		}
 	}
 
